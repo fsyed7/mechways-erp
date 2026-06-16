@@ -1,0 +1,44 @@
+{% extends "architecture/portal/base.html" %}
+{% block title %}Clients | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title h3 mb-1">Clients</h1>
+    <p class="text-muted mb-0">Search client contacts, notes, projects, and archived history.</p>
+  </div>
+  <div class="action-bar">
+    {% if portal_permissions.manage_clients and portal_permissions.manage_projects %}<a class="btn btn-primary" href="{% url 'portal_intake' %}">New Intake</a>{% endif %}
+    {% if portal_permissions.manage_clients %}<a class="btn btn-outline-primary" href="{% url 'portal_client_add' %}">Add Client</a>{% endif %}
+  </div>
+</div>
+<form class="card table-card filter-card mb-3">
+  <div class="card-body row g-3 align-items-end">
+    <div class="col-lg-6"><label class="form-label">Search clients</label><input class="form-control" name="q" value="{{ query }}" placeholder="Name, email, phone, or address"></div>
+    <div class="col-md-3"><label class="form-label">City</label><input class="form-control" name="city" value="{{ city }}" placeholder="Waterloo, Toronto, Other"></div>
+    <div class="col-md-2"><label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="include_archived"{% if request.GET.include_archived == 'on' %} checked{% endif %}> <span class="form-check-label">Include archived</span></label></div>
+    <div class="col-md-1"><button class="btn btn-primary w-100">Search</button></div>
+  </div>
+</form>
+<div class="card table-card">
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Client</th><th>Contact</th><th>City</th><th>Projects</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+      {% for client in clients %}
+      <tr>
+        <td><a class="record-link" href="{% url 'portal_client_detail' client.pk %}">{{ client.full_name }}</a>{% if client.is_archived %} <span class="badge text-bg-secondary">Archived</span>{% endif %}<div class="small text-muted">{{ client.address|default:"No address recorded"|truncatechars:60 }}</div></td>
+        <td><div>{{ client.phone|default:"No phone" }}</div><div class="small text-muted">{{ client.email|default:"No email" }}</div></td>
+        <td>{{ client.city_name|default:"-" }}</td>
+        <td><span class="badge text-bg-light">{{ client.deals.count }} project{{ client.deals.count|pluralize }}</span></td>
+        <td class="text-end"><div class="btn-group btn-group-sm" role="group" aria-label="Client actions for {{ client.full_name }}">
+          <a class="btn btn-outline-secondary" href="{% url 'portal_client_detail' client.pk %}">Open</a>
+          {% if portal_permissions.manage_clients %}<a class="btn btn-outline-primary" href="{% url 'portal_client_edit' client.pk %}">Edit</a>{% endif %}
+          {% if portal_permissions.manage_records %}{% if client.is_archived %}<a class="btn btn-outline-success" href="{% url 'portal_client_manage' client.pk 'restore' %}">Restore</a>{% else %}<a class="btn btn-outline-warning" href="{% url 'portal_client_manage' client.pk 'archive' %}">Archive</a>{% endif %}{% endif %}
+        </div></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5"><div class="empty-state">No clients found. Try a different search or add a new client.</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "architecture/portal/base.html" %}
+{% block title %}{{ title }} | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title h3 mb-1">{{ title }}</h1>
+    {% if subtitle %}<p class="text-muted mb-0">{{ subtitle }}</p>{% endif %}
+  </div>
+  <div class="action-bar"><a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a></div>
+</div>
+<div class="card table-card"><div class="card-body">
+  {% if paid_amount != None %}
+  <div class="alert alert-light border">Paid amount: <strong>${{ paid_amount|floatformat:2 }}</strong> &nbsp; Remaining balance: <strong>${{ remaining_balance|floatformat:2 }}</strong></div>
+  {% endif %}
+  <form method="post"{% if multipart %} enctype="multipart/form-data"{% endif %}>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">
+      {% for field in form %}
+      <div class="{% if field.name == 'notes' or field.name == 'description' or field.name == 'address' or field.name == 'project_address' %}col-12{% else %}col-md-6{% endif %}">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">required</span>{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    {% if assignment_formset %}
+    <div class="card table-card mt-4">
+      <div class="card-header"><h2 class="h5 mb-0">Assigned Employees by Discipline</h2></div>
+      <div class="card-body">
+        <p class="text-muted small">Assign architects, engineers, designers, or support staff to the parts of the project they own.</p>
+        {{ assignment_formset.management_form }}
+        {% if assignment_formset.non_form_errors %}<div class="alert alert-danger">{{ assignment_formset.non_form_errors }}</div>{% endif %}
+        {% for assignment_form in assignment_formset %}
+        <div class="border rounded p-3 mb-3">
+          {% for hidden in assignment_form.hidden_fields %}{{ hidden }}{% endfor %}
+          <div class="row g-3 align-items-end">
+            {% for field in assignment_form.visible_fields %}
+            <div class="{% if field.name == 'requirements' %}col-12{% elif field.name == 'DELETE' or field.name == 'active' %}col-md-2{% else %}col-md-4{% endif %}">
+              {% if field.name == 'DELETE' or field.name == 'active' %}
+              <label class="form-check mt-4">{{ field }} <span class="form-check-label">{{ field.label }}</span></label>
+              {% else %}
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% endif %}
+              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    <button class="btn btn-primary mt-4" type="submit">{{ submit_label|default:"Save" }}</button>
+  </form>
+</div></div>
+{% endblock %}

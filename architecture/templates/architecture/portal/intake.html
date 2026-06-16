@@ -1,0 +1,64 @@
+{% extends "architecture/portal/base.html" %}
+{% block title %}New Intake | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title h3 mb-1">New Intake</h1>
+    <p class="text-muted mb-0">Create a new client and their first Mechways project in one guided step.</p>
+  </div>
+  <div class="action-bar">
+    <a class="btn btn-outline-secondary" href="{% url 'portal_dashboard' %}">Back to Dashboard</a>
+  </div>
+</div>
+<div class="alert alert-info">
+  Use this for new Mechways work. Use <strong>Import</strong> only for old Excel tracker records.
+</div>
+<form method="post">
+  {% csrf_token %}
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card table-card h-100">
+        <div class="card-header"><h2 class="h5 mb-0">1. Client Details</h2></div>
+        <div class="card-body">
+          {% if client_form.non_field_errors %}<div class="alert alert-danger">{{ client_form.non_field_errors }}</div>{% endif %}
+          <div class="row g-3">
+            {% for field in client_form %}
+            <div class="{% if field.name == 'notes' or field.name == 'address' %}col-12{% else %}col-md-6{% endif %}">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">required</span>{% endif %}</label>
+              {{ field }}
+              {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card table-card h-100">
+        <div class="card-header"><h2 class="h5 mb-0">2. First Project</h2></div>
+        <div class="card-body">
+          <p class="text-muted small">The project will be linked to the new client automatically after saving.</p>
+          {% if project_form.non_field_errors %}<div class="alert alert-danger">{{ project_form.non_field_errors }}</div>{% endif %}
+          <div class="row g-3">
+            {% for field in project_form %}
+            {% if field.name != 'company' %}
+            <div class="{% if field.name == 'description' or field.name == 'project_address' %}col-12{% else %}col-md-6{% endif %}">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">required</span>{% endif %}</label>
+              {{ field }}
+              {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mt-4 action-bar justify-content-start">
+    <button class="btn btn-primary" type="submit">Create Client and Project</button>
+    <a class="btn btn-outline-secondary" href="{% url 'portal_client_add' %}">Add Client Only</a>
+  </div>
+</form>
+{% endblock %}

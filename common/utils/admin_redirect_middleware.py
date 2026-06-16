@@ -1,19 +1,21 @@
 from django.conf import settings
 from django.http import HttpResponseRedirect
 
+from architecture.permissions import is_accounting
+from architecture.permissions import is_system_admin
+from architecture.permissions import is_technical_staff
+
 
 class AdminRedirectMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        # Check if the request is for the admin site and the user is not a superuser
-        if settings.SECRET_ADMIN_PREFIX in request.path and not request.user.is_superuser:
-            # Remove the '/admin' prefix and redirect to the CRM site's URL
-            new_path = request.path.replace(
-                settings.SECRET_ADMIN_PREFIX, settings.SECRET_CRM_PREFIX)
-            query_string = request.META.get('QUERY_STRING')
-            if query_string:
-                new_path = f"{new_path}?{query_string}"
-            return HttpResponseRedirect(new_path)
+        if settings.SECRET_ADMIN_PREFIX in request.path and request.user.is_authenticated:
+            if not is_system_admin(request.user):
+                if is_technical_staff(request.user):
+                    return HttpResponseRedirect('/portal/my-work/')
+                if is_accounting(request.user):
+                    return HttpResponseRedirect('/portal/payments/')
+                return HttpResponseRedirect('/portal/')
         return self.get_response(request)

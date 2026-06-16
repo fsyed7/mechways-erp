@@ -11,6 +11,8 @@ class PaymentInline(CrmStackedInline):
             'fields': (
                 ('amount', 'currency'),
                 ('payment_date', 'status'),
+                'payment_method',
+                'notes',
                 ('contract_number', 'invoice_number'),
                 ('order_number', 'through_representation')
             )
@@ -27,6 +29,8 @@ class PaymentInline(CrmStackedInline):
                 'fields': [
                     ('amount', 'currency'),
                     ('payment_date', 'status'),
+                    'payment_method',
+                    'notes',
                     ('contract_number', 'invoice_number'),
                 ]
             }),

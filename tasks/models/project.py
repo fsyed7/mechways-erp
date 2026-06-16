@@ -6,8 +6,8 @@ from tasks.models.taskbase import TaskBase
 
 class Project(TaskBase):
     class Meta:
-        verbose_name = _("Project")
-        verbose_name_plural = _("Projects")
+        verbose_name = _("Task group")
+        verbose_name_plural = _("Task groups")
 
     stage = models.ForeignKey(
         "ProjectStage",

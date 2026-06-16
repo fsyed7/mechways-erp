@@ -1,0 +1,69 @@
+{% extends "architecture/portal/base.html" %}
+{% block title %}Add Payment | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title h3 mb-1">Add Payment</h1><p class="text-muted mb-0">Record a client payment against the correct project.</p></div>
+  <div class="action-bar"><a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a></div>
+</div>
+<div class="card table-card"><div class="card-body">
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="mb-3">
+      <label class="form-label" for="project-search">Search projects</label>
+      <input class="form-control" id="project-search" placeholder="Type project name, client, address, or balance">
+      <div class="form-text">The project list below narrows as you type.</div>
+    </div>
+    <div class="row g-3">
+      {% for field in form %}
+      {% if field.is_hidden %}{{ field }}{% else %}
+      <div class="{% if field.name == 'notes' %}col-12{% else %}col-md-6{% endif %}">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <div class="alert alert-info mt-3 mb-0" id="project-summary">Select a project to see its client, total fee, paid amount, and remaining balance.</div>
+    <div class="alert alert-light border mt-3 mb-0" id="invoice-summary">Select an invoice to see invoice total, paid amount, balance, and status.</div>
+    <button class="btn btn-primary mt-4" type="submit">Save Payment</button>
+  </form>
+</div></div>
+{{ project_lookup|json_script:"project-lookup" }}
+{{ invoice_lookup|json_script:"invoice-lookup" }}
+<script>
+  const projectSelect = document.getElementById('id_deal');
+  const invoiceSelect = document.getElementById('id_invoice');
+  const projectSearch = document.getElementById('project-search');
+  const projectSummary = document.getElementById('project-summary');
+  const invoiceSummary = document.getElementById('invoice-summary');
+  const projectLookup = JSON.parse(document.getElementById('project-lookup').textContent);
+  const invoiceLookup = JSON.parse(document.getElementById('invoice-lookup').textContent);
+  const updateSummary = () => {
+    const project = projectLookup[projectSelect.value];
+    projectSummary.style.whiteSpace = 'pre-line';
+    projectSummary.textContent = project
+      ? `Client: ${project.client}\nAddress: ${project.address}\nTotal fee: $${project.total}\nPaid amount: $${project.paid}\nRemaining balance: $${project.balance}`
+      : 'Select a project to see its client, total fee, paid amount, and remaining balance.';
+  };
+  const updateInvoiceSummary = () => {
+    const invoice = invoiceLookup[invoiceSelect.value];
+    invoiceSummary.style.whiteSpace = 'pre-line';
+    invoiceSummary.textContent = invoice
+      ? `Invoice: ${invoice.number}\nStatus: ${invoice.status}\nTotal: $${invoice.total}\nPaid amount: $${invoice.paid}\nInvoice balance: $${invoice.balance}`
+      : 'Select an invoice to see invoice total, paid amount, balance, and status.';
+  };
+  projectSearch.addEventListener('input', () => {
+    const query = projectSearch.value.toLowerCase();
+    for (const option of projectSelect.options) {
+      option.hidden = option.value && !option.text.toLowerCase().includes(query);
+    }
+  });
+  projectSelect.addEventListener('change', updateSummary);
+  invoiceSelect.addEventListener('change', updateInvoiceSummary);
+  updateSummary();
+  updateInvoiceSummary();
+</script>
+{% endblock %}

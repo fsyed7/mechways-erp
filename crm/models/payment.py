@@ -1,5 +1,6 @@
 from datetime import date
 from django.apps import apps
+from django.utils import timezone
 from django.core.exceptions import NON_FIELD_ERRORS
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -89,8 +90,8 @@ class BasePayment(models.Model):
 
 class Payment(BasePayment):
     class Meta:
-        verbose_name = _("Payment")
-        verbose_name_plural = _("Payments")
+        verbose_name = _("Transaction")
+        verbose_name_plural = _("Transaction history")
 
     RECEIVED = 'r'
     GUARANTEED = 'g'
@@ -102,10 +103,25 @@ class Payment(BasePayment):
         (HIGH_PROBABILITY, _('high probability')),
         (LOW_PROBABILITY, _('low probability'))
     ]
+    PAYMENT_METHOD_CHOICES = [
+        ('bank-transfer', _('Bank transfer')),
+        ('cheque', _('Cheque')),
+        ('cash', _('Cash')),
+        ('credit-card', _('Credit card')),
+        ('other', _('Other')),
+    ]
 
     deal = models.ForeignKey(
         'crm.Deal',
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
+    )
+    invoice = models.ForeignKey(
+        'architecture.Invoice',
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name='payments',
+        verbose_name=_("Invoice"),
     )
     payment_date = models.DateField(
         default=date.today,
@@ -116,6 +132,51 @@ class Payment(BasePayment):
         default='r',
         choices=STATUS_CHOICES,
         verbose_name=_("Payment status")
+    )
+    payment_method = models.CharField(
+        max_length=24,
+        blank=True,
+        choices=PAYMENT_METHOD_CHOICES,
+        verbose_name=_("Payment method"),
+    )
+    payment_provider = models.CharField(
+        max_length=40,
+        blank=True,
+        default='',
+        verbose_name=_("Payment provider"),
+    )
+    provider_payment_id = models.CharField(
+        max_length=120,
+        blank=True,
+        default='',
+        verbose_name=_("Provider payment ID"),
+    )
+    provider_status = models.CharField(
+        max_length=40,
+        blank=True,
+        default='',
+        verbose_name=_("Provider status"),
+    )
+    payment_reference = models.CharField(
+        max_length=120,
+        blank=True,
+        default='',
+        verbose_name=_("Payment reference"),
+    )
+    webhook_received_at = models.DateTimeField(
+        blank=True,
+        null=True,
+        verbose_name=_("Webhook received at"),
+    )
+    raw_provider_metadata = models.JSONField(
+        blank=True,
+        default=dict,
+        verbose_name=_("Raw provider metadata"),
+    )
+    notes = models.TextField(
+        blank=True,
+        default='',
+        verbose_name=_("Payment notes"),
     )
     contract_number = models.CharField(
         max_length=40, default='', null=False, blank=True,
@@ -158,6 +219,10 @@ class Payment(BasePayment):
         if self.deal and self.deal.amount:
             value = f"{round(100 * self.amount / self.deal.amount, 1)} %"
         return f"{description}: {value}"     
+
+    @property
+    def remaining_balance(self):
+        return self.deal.remaining_balance
 
     def __str__(self):
         payment_date = date_format(

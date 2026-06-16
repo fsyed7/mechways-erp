@@ -1,0 +1,134 @@
+{% extends "architecture/portal/base.html" %}
+{% load portal_extras %}
+{% block title %}My Work | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title h3 mb-1">My Work</h1>
+    <p class="text-muted mb-0">{{ staff_record.get_full_name|default:staff_record.username }} | {{ staff_record.email|default:"No email recorded" }}</p>
+    <div class="mt-2">{% for role in staff_roles %}<span class="badge text-bg-light">{{ role }}</span> {% empty %}<span class="badge text-bg-light">Staff</span>{% endfor %}</div>
+  </div>
+  {% if staff_choices %}
+  <form class="card table-card p-3">
+    <label class="form-label small mb-1" for="staff-view">View staff workload</label>
+    <select class="form-select" id="staff-view" name="staff" onchange="this.form.submit()">
+      <option value="">My workload</option>
+      {% for staff in staff_choices %}<option value="{{ staff.pk }}"{% if staff_record.pk == staff.pk and request.GET.staff %} selected{% endif %}>{{ staff.get_full_name|default:staff.username }}</option>{% endfor %}
+    </select>
+  </form>
+  {% endif %}
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="text-muted">My Active Projects</div><div class="metric">{{ projects|length }}</div></div></div></div>
+  <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="text-muted">My Open Tasks</div><div class="metric">{{ staff_tasks|length }}</div></div></div></div>
+  <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="text-muted">Due This Week</div><div class="metric">{{ due_this_week|length }}</div></div></div></div>
+  <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="text-muted">Overdue Work</div><div class="metric">{{ overdue_count }}</div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="card table-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">My project assignments</h2>
+        {% if portal_permissions.assign_staff %}<a class="btn btn-sm btn-outline-primary" href="{% url 'portal_project_list' %}">Manage Projects</a>{% endif %}
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Project</th><th>Client / address</th><th>Discipline</th><th>Deadline</th><th>Requirements</th></tr></thead>
+            <tbody>
+              {% for assignment in assignments %}
+              <tr>
+                <td>
+                  <a class="record-link" href="{% url 'portal_project_detail' assignment.project.pk %}">{{ assignment.project.name }}</a>
+                  {% if assignment.project.important %} <span class="badge text-bg-warning">Important</span>{% endif %}
+                </td>
+                <td>
+                  {{ assignment.project.company|default:"No client" }}
+                  <div class="small text-muted">{{ assignment.project.project_address|default:"No address recorded" }}{% if assignment.project.city %}, {{ assignment.project.city.name }}{% endif %}</div>
+                </td>
+                <td><span class="badge text-bg-light">{{ assignment.get_discipline_display }}</span></td>
+                <td>{% if assignment.project.deadline %}{{ assignment.project.deadline }}{% else %}<span class="text-muted">No deadline</span>{% endif %}</td>
+                <td>{{ assignment.requirements|default:"No discipline notes yet."|truncatechars:90 }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5"><div class="empty-state">No active project assignments yet.</div></td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card table-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center"><h2 class="h5 mb-0">Notifications</h2><form method="post" action="{% url 'portal_notification_read_all' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-secondary" type="submit">Mark all as read</button></form></div>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+          {% for notification in notifications %}
+          <li class="list-group-item px-0">
+            {% if not notification.is_read %}<span class="badge text-bg-primary me-1">New</span>{% endif %}
+            {% if notification.action_url %}<a class="record-link" href="{{ notification.action_url }}">{{ notification.message }}</a>{% elif notification.project %}<a class="record-link" href="{% url 'portal_project_detail' notification.project.pk %}">{{ notification.message }}</a>{% else %}{{ notification.message }}{% endif %}
+            <div class="small text-muted">{{ notification.created_at|date:"M j, Y g:i A" }}</div>
+            {% if not notification.is_read %}<form class="mt-1" method="post" action="{% url 'portal_notification_read' notification.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-secondary" type="submit">Mark as read</button></form>{% endif %}
+          </li>
+          {% empty %}
+          <li class="list-group-item px-0 text-muted">No notifications right now.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card table-card h-100"><div class="card-body"><h2 class="h5">Recent activity timeline</h2><ul class="list-group list-group-flush">{% for item in recent_activity %}<li class="list-group-item px-0"><span class="badge text-bg-light">{{ item.get_action_display }}</span> <strong>{{ item.title }}</strong><div class="small">{{ item.description|default:"-"|truncatechars:120 }}</div><div class="small text-muted">{{ item.user.get_full_name|default:item.user.username|default:"System" }} | {{ item.created_at|date:"M j, Y g:i A" }}</div></li>{% empty %}<li class="list-group-item px-0 text-muted">No activity yet.</li>{% endfor %}</ul></div></div></div>
+  <div class="col-lg-6"><div class="card table-card h-100"><div class="card-body"><h2 class="h5">Recent project notes</h2><ul class="list-group list-group-flush">{% for comment in recent_comments %}<li class="list-group-item px-0">{% if comment.important %}<span class="badge text-bg-warning">Important</span> {% endif %}<a class="record-link" href="{% url 'portal_project_detail' comment.project.pk %}">{{ comment.project.name }}</a><div>{{ comment.message|truncatechars:120 }}</div><div class="small text-muted">{{ comment.author.get_full_name|default:comment.author.username|default:"Unknown" }} | {{ comment.created_at|date:"M j, Y g:i A" }}</div></li>{% empty %}<li class="list-group-item px-0 text-muted">No recent project notes.</li>{% endfor %}</ul></div></div></div>
+</div>
+<div class="card table-card mb-3">
+  <div class="card-header"><h2 class="h5 mb-0">All related active projects</h2></div>
+  <div class="card-body"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Project</th><th>Client</th><th>Address</th><th>Deadline</th><th>Status</th><th>Payment</th></tr></thead>
+    <tbody>{% for project in projects %}<tr><td><a class="record-link" href="{% url 'portal_project_detail' project.pk %}">{{ project.name }}</a>{% if project.important %} <span class="badge text-bg-warning">Important</span>{% endif %}</td><td>{{ project.company|default:"-" }}</td><td>{{ project.project_address|default:"-" }}{% if project.city %}<div class="small text-muted">{{ project.city.name }}</div>{% endif %}</td><td>{{ project.deadline|default:"-" }}</td><td><span class="badge {{ project.portal_workflow_badge }}">{{ project.portal_workflow_status }}</span></td><td><span class="badge {{ project|payment_status_badge }}">{{ project|payment_status_label }}</span></td></tr>{% empty %}<tr><td colspan="6"><div class="empty-state">No active projects assigned.</div></td></tr>{% endfor %}</tbody>
+  </table></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card table-card h-100"><div class="card-body"><h2 class="h5">My tasks</h2><div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Task</th><th>Project</th><th>Discipline</th><th>Due</th><th>Priority</th><th>Status</th><th class="text-end">Action</th></tr></thead><tbody>{% for task in staff_tasks %}<tr><td><strong>{{ task.title }}</strong><div class="small text-muted">{{ task.description|default:"No description"|truncatechars:70 }}</div></td><td><a class="record-link" href="{% url 'portal_project_detail' task.project.pk %}">{{ task.project.name }}</a></td><td>{{ task.get_discipline_display }}</td><td>{{ task.due_date|default:"-" }}</td><td>{{ task.get_priority_display }}</td><td><span class="badge text-bg-light">{{ task.get_status_display }}</span></td><td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'portal_staff_task_edit' task.pk %}">Update</a></td></tr>{% empty %}<tr><td colspan="7" class="text-muted">No open staff tasks assigned.</td></tr>{% endfor %}</tbody></table></div></div></div></div>
+  <div class="col-lg-4"><div class="card table-card h-100"><div class="card-body"><h2 class="h5">Due and overdue</h2><h3 class="h6 text-muted">Due this week</h3><ul class="list-group list-group-flush mb-3">{% for task in due_this_week %}<li class="list-group-item px-0">{{ task.title }} <span class="badge text-bg-warning">Due {{ task.due_date }}</span></li>{% empty %}<li class="list-group-item px-0 text-muted">No staff tasks due this week.</li>{% endfor %}</ul><h3 class="h6 text-muted">Overdue</h3><ul class="list-group list-group-flush">{% for project in overdue_projects %}<li class="list-group-item px-0"><a class="record-link" href="{% url 'portal_project_detail' project.pk %}">{{ project.name }}</a> <span class="badge text-bg-danger">Project overdue</span></li>{% endfor %}{% for task in overdue_staff_tasks %}<li class="list-group-item px-0">{{ task.title }} <span class="badge text-bg-danger">Task overdue</span></li>{% endfor %}{% for task in overdue_tasks %}<li class="list-group-item px-0">{{ task.name }} <span class="badge text-bg-danger">Follow-up overdue</span></li>{% empty %}{% if not overdue_projects and not overdue_staff_tasks %}<li class="list-group-item px-0 text-muted">No overdue work.</li>{% endif %}{% endfor %}</ul></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card table-card h-100"><div class="card-body"><h2 class="h5">Recent project activity</h2><ul class="list-group list-group-flush">{% for project in recent_projects %}<li class="list-group-item px-0"><a class="record-link" href="{% url 'portal_project_detail' project.pk %}">{{ project.name }}</a><div class="small text-muted">Updated {{ project.update_date|date:"M j, Y" }}</div></li>{% empty %}<li class="list-group-item px-0 text-muted">No recent project activity.</li>{% endfor %}</ul></div></div></div>
+  <div class="col-lg-4"><div class="card table-card h-100"><div class="card-body"><h2 class="h5">Recent documents</h2><ul class="list-group list-group-flush">{% for document in recent_documents %}<li class="list-group-item px-0"><a class="record-link" href="{{ document.file.url }}">{{ document|document_filename }}</a><div class="small text-muted">{{ document.get_document_type_display|default:"Document" }} | {{ document.uploaded_at|date:"M j, Y" }}</div></li>{% empty %}<li class="list-group-item px-0 text-muted">No recent document uploads.</li>{% endfor %}</ul></div></div></div>
+  <div class="col-lg-4"><div class="card table-card h-100"><div class="card-body"><h2 class="h5">Completed tasks</h2><ul class="list-group list-group-flush">{% for task in completed_tasks %}<li class="list-group-item px-0">{{ task.title }}<div class="small text-muted">{{ task.project.name }} | completed {{ task.completed_at|date:"M j, Y" }}</div></li>{% empty %}<li class="list-group-item px-0 text-muted">No completed staff tasks yet.</li>{% endfor %}</ul></div></div></div>
+</div>
+{% if workload %}
+<div class="card table-card mt-3">
+  <div class="card-header"><h2 class="h5 mb-0">Manager workload view</h2></div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Employee</th><th>Active Projects</th><th>Overdue</th><th>Completed Tasks</th></tr></thead>
+        <tbody>
+          {% for row in workload %}
+          <tr>
+            <td>{{ row.employee.get_full_name|default:row.employee.username }}</td>
+            <td>{{ row.active_projects }}</td>
+            <td>{% if row.overdue %}<span class="badge text-bg-danger">{{ row.overdue }} overdue</span>{% else %}<span class="text-muted">None</span>{% endif %}</td>
+            <td>{{ row.completed }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-muted">No staff workload data yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% if tasks %}
+<div class="card table-card mt-3">
+  <div class="card-header"><h2 class="h5 mb-0">Legacy follow-ups</h2></div>
+  <div class="card-body">
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Follow-up</th><th>Due</th><th>Next step</th><th>Notes</th>{% if portal_permissions.assign_staff %}<th class="text-end">Action</th>{% endif %}</tr></thead><tbody>{% for task in tasks %}<tr><td>{{ task.name }}</td><td>{{ task.due_date|default:"-" }}</td><td>{{ task.next_step }} | {{ task.next_step_date }}</td><td>{{ task.note|default:"-"|truncatechars:60 }}</td>{% if portal_permissions.assign_staff %}<td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'portal_task_edit' task.pk %}">Assign / Edit</a></td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

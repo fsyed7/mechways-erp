@@ -1,0 +1,51 @@
+{% extends "architecture/portal/base.html" %}
+{% load portal_extras %}
+{% block title %}Invoices | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title h3 mb-1">Invoices</h1>
+    <p class="text-muted mb-0">Create and track client invoices before payment automation is enabled.</p>
+  </div>
+  <div class="action-bar">
+    <a class="btn btn-outline-secondary" href="{% url 'portal_payment_reconciliation' %}">Reconcile CSV</a>
+    <a class="btn btn-primary" href="{% url 'portal_invoice_add' %}">Create Invoice</a>
+  </div>
+</div>
+<form class="card table-card filter-card mb-3">
+  <div class="card-body row g-3 align-items-end">
+    {% for field in form %}
+    <div class="{% if field.name == 'unpaid_only' %}col-md-2{% else %}col-md-3{% endif %}">
+      {% if field.field.widget.input_type == 'checkbox' %}
+      <div class="form-check mt-4">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+      {% else %}
+      <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+      {% endif %}
+    </div>
+    {% endfor %}
+    <div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div>
+  </div>
+</form>
+<div class="card table-card">
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Invoice</th><th>Client</th><th>Project</th><th>Due</th><th>Status</th><th class="text-end">Total</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th></th></tr></thead>
+    <tbody>
+      {% for invoice in invoices %}
+      <tr>
+        <td><a class="record-link" href="{% url 'portal_invoice_detail' invoice.pk %}">{{ invoice.invoice_number }}</a></td>
+        <td>{{ invoice.client.full_name }}</td>
+        <td><a href="{% url 'portal_project_detail' invoice.project_id %}">{{ invoice.project.name }}</a></td>
+        <td>{{ invoice.due_date|default:"-" }}</td>
+        <td><span class="badge {% if invoice.status == 'paid' %}text-bg-success{% elif invoice.status == 'overdue' %}text-bg-danger{% elif invoice.status == 'partially-paid' %}text-bg-warning{% elif invoice.status == 'cancelled' %}text-bg-secondary{% else %}text-bg-info{% endif %}">{{ invoice.get_status_display }}</span></td>
+        <td class="text-end">{{ invoice.total|money }}</td>
+        <td class="text-end">{{ invoice.amount_paid|money }}</td>
+        <td class="text-end"><strong>{{ invoice.balance|money }}</strong></td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'portal_invoice_pdf' invoice.pk %}">PDF</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9"><div class="empty-state">No invoices found. Create one from a project page or use Create Invoice.</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

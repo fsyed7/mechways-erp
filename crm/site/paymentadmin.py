@@ -35,6 +35,7 @@ class PaymentAdmin(admin.ModelAdmin):
         'name',
         'value',
         'currency',
+        'payment_method',
         'status',
         'coloured_payment_date',
         'counterparty',
@@ -170,6 +171,8 @@ class PaymentAdmin(admin.ModelAdmin):
                 'fields': [
                     ('amount', 'currency'),
                     ('payment_date', 'status'),
+                    'payment_method',
+                    'notes',
                     ('contract_number', 'invoice_number'),
                     'order_number',
                     'deal'

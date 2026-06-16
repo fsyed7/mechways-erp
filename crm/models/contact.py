@@ -9,14 +9,14 @@ from crm.models.base_contact import BaseCounterparty
 
 class Contact(BaseCounterparty, BaseContact, Base1):
     class Meta:
-        verbose_name = _("Contact person")
-        verbose_name_plural = _("Contact persons")
+        verbose_name = _("Client contact")
+        verbose_name_plural = _("Client contacts")
 
     company = models.ForeignKey(
         'Company', blank=False,
         null=False, on_delete=models.CASCADE,
         related_name="contacts",
-        verbose_name=_("Company of contact")
+        verbose_name=_("Client / Customer")
     )
 
     @property

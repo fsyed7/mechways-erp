@@ -1,0 +1,29 @@
+{% extends "architecture/portal/base.html" %}
+{% load portal_extras %}
+{% block title %}Reports | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title h3 mb-1">Reports</h1>
+    <p class="text-muted mb-0">Filter projects and invoice balances for active work, completed work, pending payments, outstanding balances, and deadlines.</p>
+  </div>
+  <div class="action-bar"><a class="btn btn-outline-secondary" href="{% url 'portal_data_quality' %}">Data Quality</a><a class="btn btn-outline-success" href="{{ excel_url }}">Export Excel</a><a class="btn btn-outline-danger" href="{{ pdf_url }}">Export PDF</a></div>
+</div>
+<div class="alert alert-light border">Reports are staff exports for review meetings. They are not full backups; keep database and media backups separately.</div>
+<form class="card table-card filter-card mb-3">
+  <div class="card-header"><h2 class="h5 mb-0">Report filters</h2></div>
+  <div class="card-body"><div class="row g-3 align-items-end">{% for field in form %}<div class="{% if field.name == 'unpaid_balance' or field.name == 'include_archived' %}col-md-3{% else %}col-md-3{% endif %}"><label class="{% if field.field.widget.input_type == 'checkbox' %}form-check{% else %}form-label{% endif %}">{% if field.field.widget.input_type == 'checkbox' %}{{ field }} <span class="form-check-label">{{ field.label }}</span>{% else %}{{ field.label }}{{ field }}{% endif %}</label></div>{% endfor %}<div class="col-md-2"><button class="btn btn-primary w-100">Apply Filters</button></div></div></div>
+</form>
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="text-muted">Active projects</div><div class="metric">{{ active_count }}</div></div></div></div>
+  <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="text-muted">Completed projects</div><div class="metric">{{ completed_count }}</div></div></div></div>
+  <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="text-muted">Pending payments</div><div class="metric">{{ pending_count }}</div></div></div></div>
+  <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="text-muted">Outstanding balance</div><div class="metric">{{ outstanding_balance|money }}</div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-md-6"><div class="card metric-card"><div class="card-body"><div class="text-muted">Unpaid invoices</div><div class="metric">{{ unpaid_invoice_count }}</div></div></div></div>
+  <div class="col-md-6"><div class="card metric-card"><div class="card-body"><div class="text-muted">Overdue invoices</div><div class="metric">{{ overdue_invoice_count }}</div></div></div></div>
+</div>
+<div class="card table-card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Project</th><th>Client</th><th>Deadline</th><th>Permit</th><th>Status</th><th>Payment</th><th class="text-end">Balance</th></tr></thead><tbody>{% for project in projects %}<tr><td><a class="record-link" href="{% url 'portal_project_detail' project.pk %}">{{ project.name }}</a>{% if project.is_archived %} <span class="badge text-bg-secondary">Archived</span>{% endif %}</td><td>{{ project.company|default:"-" }}</td><td>{{ project.deadline|default:"-" }}</td><td>{{ project.get_permit_status_display|default:"-" }}</td><td>{{ project.get_current_status_display }}</td><td><span class="badge {{ project|payment_status_badge }}">{{ project|payment_status_label }}</span></td><td class="text-end">{{ project.remaining_balance|money }}</td></tr>{% empty %}<tr><td colspan="7"><div class="empty-state">No projects match these filters.</div></td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card table-card mt-3"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Invoice</th><th>Client</th><th>Project</th><th>Due</th><th>Status</th><th class="text-end">Total</th><th class="text-end">Balance</th></tr></thead><tbody>{% for invoice in invoices %}<tr><td><a class="record-link" href="{% url 'portal_invoice_detail' invoice.pk %}">{{ invoice.invoice_number }}</a></td><td>{{ invoice.client.full_name }}</td><td>{{ invoice.project.name }}</td><td>{{ invoice.due_date|default:"-" }}</td><td>{{ invoice.get_status_display }}</td><td class="text-end">{{ invoice.total|money }}</td><td class="text-end">{{ invoice.balance|money }}</td></tr>{% empty %}<tr><td colspan="7"><div class="empty-state">No invoices match these filters.</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

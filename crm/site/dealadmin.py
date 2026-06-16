@@ -121,6 +121,8 @@ class DealAdmin(CrmModelAdmin):
     )
     search_fields = [
         'name', 'next_step', 'description',
+        'project_address',
+        'service_category',
         'ticket', 'contact__first_name',
         'contact__last_name', 'contact__email',
         'contact__address', 'contact__description',
@@ -325,6 +327,11 @@ class DealAdmin(CrmModelAdmin):
             (' ', {
                 'fields': (
                     'stage',
+                    ('service_category', 'project_type'),
+                    'current_status',
+                    ('design_stage', 'permit_status'),
+                    'project_address',
+                    ('start_date', 'deadline'),
                     ('amount', 'currency'),
                     ('paid', 'expected'),
                     'next_step', ('next_step_date', 'remind_me'),
@@ -393,6 +400,8 @@ class DealAdmin(CrmModelAdmin):
                 'name', 'relevant', 'active',
                 'closing_reason', 'stage',
                 'amount', 'currency', 'description',
+                'service_category', 'project_type', 'current_status', 'design_stage',
+                'permit_status', 'project_address', 'start_date', 'deadline',
                 'products', 'tags', 'contact',
                 'request', 'lead', 'company',
                 'partner_contact', 'owner'

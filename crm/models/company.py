@@ -10,8 +10,8 @@ from crm.models.base_contact import BaseCounterparty
 
 class Company(BaseCounterparty, Base1):
     class Meta:
-        verbose_name = _("Company")
-        verbose_name_plural = _("Companies")
+        verbose_name = _("Client / Customer")
+        verbose_name_plural = _("Clients / Customers")
         unique_together = (('full_name', 'country'),)
 
     full_name = models.CharField(
@@ -38,11 +38,20 @@ class Company(BaseCounterparty, Base1):
         default=True,
         verbose_name=_("Active"),
     )
+    is_archived = models.BooleanField(
+        default=False,
+        verbose_name=_("Archived"),
+    )
     phone = models.CharField(
         max_length=100, 
         blank=True, 
         default='',
         verbose_name=_("Phone")
+    )
+    notes = models.TextField(
+        blank=True,
+        default='',
+        verbose_name=_("Client notes"),
     )
     city_name = models.CharField(
         max_length=100, 

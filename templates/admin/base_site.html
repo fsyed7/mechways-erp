@@ -2,15 +2,16 @@
 
 {% block title %}
     {% if subtitle %}{{ subtitle }} | {% endif %}
-    {# CRM: add prefix "A:"  for admin page title #}
-    {% if "admin" in request.META.PATH_INFO %}A: {% endif %}
     {{ title }} | {{ site_title }}
 {% endblock %}
 
 {% block branding %}
 <div id="site-name"><a href="{% url 'admin:index' %}">
-    {# CRM: add Django-CRM Logo #}
-    <img src="{% static 'common/django-crm_logo_24px.svg' %}" alt="Django-CRM Logo" style="vertical-align: sub;"> {{ site_header }}</a></div>
+    {{ site_header }}</a></div>
+<div style="font-size: 0.8rem; color: var(--body-quiet-color); margin-top: 0.25rem;">
+  System maintenance area. Staff should use the
+  <a href="{% url 'portal_dashboard' %}">Mechways ERP portal</a>.
+</div>
 {% if user.is_anonymous %}
   {% include "admin/color_theme_toggle.html" %}
 {% endif %}

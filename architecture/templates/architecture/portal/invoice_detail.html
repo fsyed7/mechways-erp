@@ -1,0 +1,45 @@
+{% extends "architecture/portal/base.html" %}
+{% load portal_extras %}
+{% block title %}{{ invoice.invoice_number }} | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title h3 mb-1">{{ invoice.invoice_number }}</h1>
+    <p class="text-muted mb-0">{{ invoice.client.full_name }} | {{ invoice.project.name }}</p>
+  </div>
+  <div class="action-bar">
+    <a class="btn btn-primary" href="{% url 'portal_payment_add' %}?invoice={{ invoice.pk }}">Add Payment</a>
+    <a class="btn btn-outline-danger" href="{% url 'portal_invoice_pdf' invoice.pk %}">Download PDF</a>
+    <a class="btn btn-outline-primary" href="{% url 'portal_invoice_edit' invoice.pk %}">Edit Invoice</a>
+  </div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="text-muted">Total</div><div class="metric">{{ invoice.total|money }}</div></div></div></div>
+  <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="text-muted">Paid</div><div class="metric">{{ invoice.amount_paid|money }}</div></div></div></div>
+  <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="text-muted">Balance</div><div class="metric">{{ invoice.balance|money }}</div></div></div></div>
+  <div class="col-md-3"><div class="card metric-card"><div class="card-body"><div class="text-muted">Status</div><div class="h4 mb-0">{{ invoice.get_status_display }}</div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card table-card h-100"><div class="card-body">
+    <h2 class="h5">Invoice details</h2>
+    <p><strong>Client:</strong> <a href="{% url 'portal_client_detail' invoice.client_id %}">{{ invoice.client.full_name }}</a><br>
+    <strong>Project:</strong> <a href="{% url 'portal_project_detail' invoice.project_id %}">{{ invoice.project.name }}</a><br>
+    <strong>Issue date:</strong> {{ invoice.issue_date }}<br>
+    <strong>Due date:</strong> {{ invoice.due_date|default:"-" }}<br>
+    <strong>Subtotal:</strong> {{ invoice.subtotal|money }}<br>
+    <strong>HST / tax:</strong> {{ invoice.tax_amount|money }}</p>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card table-card h-100"><div class="card-body"><h2 class="h5">Notes / line items</h2><p>{{ invoice.notes|default:"No invoice notes added."|linebreaksbr }}</p></div></div></div>
+</div>
+<div class="card table-card mb-3"><div class="card-body">
+  <h2 class="h5">Payments matched to this invoice</h2>
+  <table class="table table-sm"><thead><tr><th>Date</th><th>Method</th><th>Reference</th><th>Notes</th><th class="text-end">Amount</th></tr></thead><tbody>
+    {% for payment in payments %}
+    <tr><td>{{ payment.payment_date }}</td><td>{{ payment.get_payment_method_display|default:"-" }}</td><td>{{ payment.payment_reference|default:"-" }}</td><td>{{ payment.notes|default:"-" }}</td><td class="text-end">{{ payment.amount|money }}</td></tr>
+    {% empty %}
+    <tr><td colspan="5" class="text-muted">No payments matched yet.</td></tr>
+    {% endfor %}
+  </tbody></table>
+</div></div>
+<div class="card table-card"><div class="card-body"><h2 class="h5">Activity</h2><ul class="list-group list-group-flush">{% for item in activity %}<li class="list-group-item px-0"><span class="badge text-bg-light">{{ item.get_action_display }}</span> {{ item.description|default:item.title }}</li>{% empty %}<li class="list-group-item px-0 text-muted">No invoice activity yet.</li>{% endfor %}</ul></div></div>
+{% endblock %}

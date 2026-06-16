@@ -1,0 +1,19 @@
+{% extends "architecture/portal/base.html" %}
+{% block title %}Confirm {{ action|title }} | Mechways{% endblock %}
+{% block content %}
+<div class="card table-card"><div class="card-body">
+  <h1 class="page-title h3">Confirm {{ action|title }} {{ record_type|title }}</h1>
+  <p>You are about to {{ action }} <strong>{{ record }}</strong>.</p>
+  {% if blocked %}
+  <div class="alert alert-warning">
+    {% if record_type == 'project' %}This project contains financial records or documents and cannot be deleted. Archive instead.{% else %}Cannot delete client because projects exist. Archive instead.{% endif %}
+  </div>
+  {% endif %}
+  <div class="d-flex gap-2">
+    {% if not blocked %}<form method="post">{% csrf_token %}<button class="btn {% if action == 'delete' %}btn-danger{% else %}btn-primary{% endif %}">Confirm {{ action|title }}</button></form>{% endif %}
+    {% if blocked and action == 'delete' and record_type == 'project' %}<a class="btn btn-primary" href="{% url 'portal_project_manage' record.pk 'archive' %}">Archive Project</a>{% endif %}
+    {% if blocked and action == 'delete' and record_type == 'client' %}<a class="btn btn-primary" href="{% url 'portal_client_manage' record.pk 'archive' %}">Archive Client</a>{% endif %}
+    <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+  </div>
+</div></div>
+{% endblock %}

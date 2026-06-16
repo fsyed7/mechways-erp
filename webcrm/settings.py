@@ -1,6 +1,9 @@
+import os
 import sys
+import importlib.util
 from pathlib import Path
 from datetime import datetime as dt
+from urllib.parse import urlparse
 from django.utils.translation import gettext_lazy as _
 
 from crm.settings import *          # NOQA
@@ -18,46 +21,88 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # To get new value of key use code:
 # from django.core.management.utils import get_random_secret_key
 # print(get_random_secret_key())
-SECRET_KEY = 'j1c=6$s-dh#$ywt@(q4cm=j&0c*!0x!e-qm6k1%yoliec(15tn'
+SECRET_KEY = os.getenv('SECRET_KEY', 'j1c=6$s-dh#$ywt@(q4cm=j&0c*!0x!e-qm6k1%yoliec(15tn')
+
+
+def env_bool(name, default=False):
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {'1', 'true', 'yes', 'on'}
+
+
+def env_list(name, default):
+    value = os.getenv(name)
+    if not value:
+        return default
+    return [item.strip() for item in value.split(',') if item.strip()]
+
+
+def database_from_url(url):
+    parsed = urlparse(url)
+    engine = {
+        'postgres': 'django.db.backends.postgresql',
+        'postgresql': 'django.db.backends.postgresql',
+        'psql': 'django.db.backends.postgresql',
+        'sqlite': 'django.db.backends.sqlite3',
+    }.get(parsed.scheme)
+    if not engine:
+        raise ValueError(f'Unsupported DATABASE_URL scheme: {parsed.scheme}')
+    if engine == 'django.db.backends.sqlite3':
+        return {'ENGINE': engine, 'NAME': parsed.path.lstrip('/') or BASE_DIR / 'db.sqlite3'}
+    return {
+        'ENGINE': engine,
+        'NAME': parsed.path.lstrip('/'),
+        'USER': parsed.username or '',
+        'PASSWORD': parsed.password or '',
+        'HOST': parsed.hostname or '',
+        'PORT': str(parsed.port or ''),
+    }
+
+
+ENVIRONMENT = os.getenv('ENVIRONMENT', os.getenv('DJANGO_ENV', 'local')).lower()
+PRODUCTION_LIKE = ENVIRONMENT in {'production', 'prod', 'staging'} or bool(os.getenv('DATABASE_URL'))
 
 # Add your hosts to the list.
-ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', ['localhost', '127.0.0.1'])
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS', [])
 
-# Database
-DATABASES = {
-    'default': {
-        # for SQLite3
-        'ENGINE': 'django.db.backends.sqlite3',
-
-        # for MySQl
-        #'ENGINE': 'django.db.backends.mysql',
-        #'PORT': '3306',
-
-        # for PostgreSQL
-        # "ENGINE": "django.db.backends.postgresql",
-        # 'PORT': '5432',
-
-        'NAME': 'crm_db',
-        'USER': 'crm_user',
-        'PASSWORD': 'crmpass',
-        'HOST': 'localhost',
+# SQLite stays convenient locally. Set DATABASE_URL or DB_ENGINE=postgresql in production.
+if os.getenv('DATABASE_URL'):
+    DATABASES = {'default': database_from_url(os.environ['DATABASE_URL'])}
+elif os.getenv('DB_ENGINE', 'sqlite').lower() == 'postgresql':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.getenv('POSTGRES_DB', 'mechways_erp'),
+            'USER': os.getenv('POSTGRES_USER', 'mechways'),
+            'PASSWORD': os.getenv('POSTGRES_PASSWORD', ''),
+            'HOST': os.getenv('POSTGRES_HOST', 'localhost'),
+            'PORT': os.getenv('POSTGRES_PORT', '5432'),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
-EMAIL_HOST = '<specify host>'   # 'smtp.example.com'
-EMAIL_HOST_PASSWORD = '<specify password>'
-EMAIL_HOST_USER = 'crm@example.com'
-EMAIL_PORT = 587
-EMAIL_SUBJECT_PREFIX = 'CRM: '
-EMAIL_USE_TLS = True
+EMAIL_HOST = os.getenv('EMAIL_HOST', '<specify host>')   # 'smtp.example.com'
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '<specify password>')
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'crm@example.com')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
+EMAIL_SUBJECT_PREFIX = os.getenv('EMAIL_SUBJECT_PREFIX', 'CRM: ')
+EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', True)
 
-SERVER_EMAIL = 'test@example.com'
-DEFAULT_FROM_EMAIL = 'test@example.com'
+SERVER_EMAIL = os.getenv('SERVER_EMAIL', 'test@example.com')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'test@example.com')
 
 ADMINS = [("<Admin1>", "<admin1_box@example.com>")]   # specify admin
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = env_bool('DEBUG', not PRODUCTION_LIKE)
 
 FORMS_URLFIELD_ASSUME_HTTPS = True
 
@@ -118,7 +163,8 @@ INSTALLED_APPS = [
     'voip',
     'common.apps.CommonConfig',
     'settings',
-    'quality'
+    'quality',
+    'architecture.apps.ArchitectureConfig',
 ]
 
 MIDDLEWARE = [
@@ -134,6 +180,9 @@ MIDDLEWARE = [
     'common.utils.usermiddleware.UserMiddleware'
 ]
 
+if importlib.util.find_spec('whitenoise'):
+    MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+
 ROOT_URLCONF = 'webcrm.urls'
 
 TEMPLATES = [
@@ -147,6 +196,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'architecture.permissions.portal_permissions',
             ],
         },
     },
@@ -172,10 +222,31 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR / 'static'
+STATIC_ROOT = Path(os.getenv('STATIC_ROOT', str(BASE_DIR / 'staticfiles')))
+STATICFILES_DIRS = [BASE_DIR / 'static'] if (BASE_DIR / 'static').exists() else []
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
+if importlib.util.find_spec('whitenoise'):
+    STORAGES['staticfiles'] = {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    }
 
 MEDIA_URL = 'media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT', str(BASE_DIR / 'media')))
+
+# Phase 10 placeholder only. Future payment gateways should use provider
+# signature verification instead of this simple shared token.
+MECHWAYS_PAYMENT_WEBHOOK_TOKEN = os.getenv('MECHWAYS_PAYMENT_WEBHOOK_TOKEN', '')
+MECHWAYS_INVOICE_PAYMENT_INSTRUCTIONS = os.getenv(
+    'MECHWAYS_INVOICE_PAYMENT_INSTRUCTIONS',
+    'Payment instructions placeholder: add Mechways e-transfer, cheque, or bank transfer wording before sending invoices.',
+)
 
 FIXTURE_DIRS = ['tests/fixtures']
 
@@ -183,13 +254,13 @@ MESSAGE_STORAGE = 'django.contrib.messages.storage.session.SessionStorage'
 
 SITE_ID = 1
 
-SECURE_HSTS_SECONDS = 0  # set to 31536000 for the production server
-# Set all the following to True for the production server
-SECURE_HSTS_INCLUDE_SUBDOMAINS = False
-SECURE_SSL_REDIRECT = False
-SESSION_COOKIE_SECURE = False
-CSRF_COOKIE_SECURE = False
-SECURE_HSTS_PRELOAD = False
+SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '0'))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool('SECURE_HSTS_INCLUDE_SUBDOMAINS', False)
+SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', False)
+SESSION_COOKIE_SECURE = env_bool('SESSION_COOKIE_SECURE', False)
+CSRF_COOKIE_SECURE = env_bool('CSRF_COOKIE_SECURE', False)
+SECURE_HSTS_PRELOAD = env_bool('SECURE_HSTS_PRELOAD', False)
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if env_bool('SECURE_PROXY_SSL_HEADER', False) else None
 X_FRAME_OPTIONS = "SAMEORIGIN"
 
 # ---- CRM settings ---- #
@@ -210,10 +281,13 @@ NOT_ALLOWED_EMAILS = []
 
 # List of applications on the main page and in the left sidebar.
 APP_ON_INDEX_PAGE = [
-    'tasks', 'crm', 'analytics',
+    'architecture', 'tasks', 'crm', 'analytics',
     'massmail', 'common', 'settings'
 ]
 MODEL_ON_INDEX_PAGE = {
+    'architecture': {
+        'app_model_list': []
+    },
     'tasks': {
         'app_model_list': ['Task', 'Memo']
     },
@@ -284,10 +358,10 @@ LOAD_RATE_BACKEND = ""  # "crm.backends.<specify_backend>.<specify_class>"
 MARK_PAYMENTS_THROUGH_REP = False
 
 # Site headers
-SITE_TITLE = 'CRM'
+SITE_TITLE = 'Mechways Project Management'
 ADMIN_HEADER = "ADMIN"
-ADMIN_TITLE = "CRM Admin"
-INDEX_TITLE = _('Main Menu')
+ADMIN_TITLE = "Mechways Project Management"
+INDEX_TITLE = _('Mechways Project Management')
 
 # Allow mailing
 MAILING = True

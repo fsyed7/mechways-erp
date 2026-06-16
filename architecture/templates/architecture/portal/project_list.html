@@ -1,0 +1,55 @@
+{% extends "architecture/portal/base.html" %}
+{% load portal_extras %}
+{% block title %}Projects | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title h3 mb-1">Projects</h1>
+    <p class="text-muted mb-0">Track permits, design stages, deadlines, payments, and assigned staff.</p>
+  </div>
+  <div class="action-bar">
+    {% if portal_permissions.manage_clients and portal_permissions.manage_projects %}<a class="btn btn-primary" href="{% url 'portal_intake' %}">New Intake</a>{% endif %}
+    {% if portal_permissions.manage_projects %}<a class="btn btn-outline-primary" href="{% url 'portal_project_add' %}">Add Project</a>{% endif %}
+  </div>
+</div>
+<form class="card table-card filter-card mb-3">
+  <div class="card-body row g-3 align-items-end">
+    <div class="col-lg-4"><label class="form-label">Search projects</label><input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Project, client, address, or city"></div>
+    <div class="col-md-2"><label class="form-label">Client</label><select class="form-select" name="company"><option value="">All clients</option>{% for client in clients %}<option value="{{ client.pk }}"{% if request.GET.company == client.pk|stringformat:"s" %} selected{% endif %}>{{ client.full_name }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label">Service</label><select class="form-select" name="service_category"><option value="">All services</option>{% for value, label in service_categories %}<option value="{{ value }}"{% if request.GET.service_category == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="current_status"><option value="">All statuses</option>{% for value, label in project_statuses %}<option value="{{ value }}"{% if request.GET.current_status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label">Permit</label><select class="form-select" name="permit_status"><option value="">All permit statuses</option>{% for value, label in permit_statuses %}<option value="{{ value }}"{% if request.GET.permit_status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label">City</label><select class="form-select" name="city"><option value="">All cities</option>{% for city in cities %}<option value="{{ city.pk }}"{% if request.GET.city == city.pk|stringformat:"s" %} selected{% endif %}>{{ city.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label">Deadline from</label><input class="form-control" type="date" name="deadline_from" value="{{ request.GET.deadline_from }}"></div>
+    <div class="col-md-2"><label class="form-label">Deadline to</label><input class="form-control" type="date" name="deadline_to" value="{{ request.GET.deadline_to }}"></div>
+    <div class="col-md-2"><label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="include_archived"{% if request.GET.include_archived == 'on' %} checked{% endif %}> <span class="form-check-label">Include archived</span></label></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div>
+  </div>
+</form>
+<div class="card table-card">
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Project</th><th>Client</th><th>Service</th><th>Permit</th><th>Deadline</th><th>Workflow</th><th>Payment</th><th class="text-end">Balance</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+      {% for project in projects %}
+      <tr>
+        <td><a class="record-link" href="{% url 'portal_project_detail' project.pk %}">{{ project.name }}</a>{% if project.is_archived %} <span class="badge text-bg-secondary">Archived</span>{% endif %}<div class="small text-muted">{{ project.project_address|default:"No address"|truncatechars:52 }}</div></td>
+        <td>{{ project.company|default:"-" }}</td>
+        <td>{{ project.get_service_category_display|default:"-" }}</td>
+        <td>{{ project.get_permit_status_display|default:"-" }}</td>
+        <td>{{ project.deadline|default:"-" }} {% if project.portal_deadline_status %}<span class="badge {{ project.portal_deadline_badge }}">{{ project.portal_deadline_status }}</span>{% endif %}</td>
+        <td><span class="badge {{ project.portal_workflow_badge }}">{{ project.portal_workflow_status }}</span></td>
+        <td><span class="badge {{ project|payment_status_badge }}">{{ project|payment_status_label }}</span></td>
+        <td class="text-end"><strong>{{ project.remaining_balance|money }}</strong><div class="small text-muted">remaining</div></td>
+        <td class="text-end"><div class="btn-group btn-group-sm" role="group" aria-label="Project actions for {{ project.name }}">
+          <a class="btn btn-outline-secondary" href="{% url 'portal_project_detail' project.pk %}">Open</a>
+          {% if portal_permissions.manage_projects %}<a class="btn btn-outline-primary" href="{% url 'portal_project_edit' project.pk %}">Edit</a>{% endif %}
+          {% if portal_permissions.manage_records %}{% if project.is_archived %}<a class="btn btn-outline-success" href="{% url 'portal_project_manage' project.pk 'restore' %}">Restore</a>{% else %}<a class="btn btn-outline-warning" href="{% url 'portal_project_manage' project.pk 'archive' %}">Archive</a>{% endif %}<a class="btn btn-outline-danger" href="{% url 'portal_project_manage' project.pk 'delete' %}">Delete</a>{% endif %}
+        </div></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9"><div class="empty-state">No projects found. Adjust the filters or create a new project.</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

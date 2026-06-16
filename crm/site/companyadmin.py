@@ -85,6 +85,7 @@ class CompanyAdmin(CrmModelAdmin):
         'phone', 'city_name',
         'address', 'email',
         'description',
+        'notes',
         'registration_number',
         'alternative_names'
     ]
@@ -133,6 +134,7 @@ class CompanyAdmin(CrmModelAdmin):
                     'registration_number',
                     'was_in_touch',
                     'description',
+                    'notes',
                     'industry',
                 )
             }),

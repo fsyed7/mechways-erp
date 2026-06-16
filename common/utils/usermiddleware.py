@@ -29,15 +29,20 @@ class UserMiddleware:
 
 
 def activate_stored_messages_to_user(request: WSGIRequest, profile: UserProfile) -> None:
+    if profile is None:
+        return
+
     if profile.messages:
         while profile.messages:
-            msg = mark_safe(profile.messages.pop(0))    # NOQA
-            level = profile.messages.pop(0)             # NOQA
+            msg = mark_safe(profile.messages.pop(0))  # NOQA
+            level = profile.messages.pop(0)           # NOQA
             messages.add_message(request, getattr(messages, level), msg)
         profile.save(update_fields=['messages'])
 
+def check_user_language(profile):
+    if profile is None:
+        return
 
-def check_user_language(profile: UserProfile) -> None:
     cur_language = get_language()
     if cur_language != profile.language_code:
         profile.language_code = cur_language
@@ -89,7 +94,10 @@ def set_user_groups(request: WSGIRequest, groups) -> None:
     
 
 def set_user_timezone(profile: UserProfile) -> None:
-    utc_timezone = getattr(profile, 'utc_timezone', None)  
+    if profile is None:
+        return
+
+    utc_timezone = getattr(profile, 'utc_timezone', None)
     if settings.USE_TZ and utc_timezone:
         if profile.activate_timezone:
             timezone.activate(

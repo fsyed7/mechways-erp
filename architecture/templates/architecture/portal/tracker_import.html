@@ -1,0 +1,95 @@
+{% extends "architecture/portal/base.html" %}
+{% block title %}Import Excel Tracker | Mechways{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <div><h1 class="page-title h3 mb-1">Import Excel Tracker</h1><p class="text-muted mb-0">Preview old Mechways Excel tracker records before saving them.</p></div>
+  <a class="btn btn-outline-success" href="{% url 'portal_tracker_template' %}">Download Excel Template</a>
+</div>
+<div class="alert alert-info">
+  Use Import only for old historical Excel records. For new customers and new projects, use <strong>New Intake</strong>, <strong>Add Client</strong>, or <strong>Add Project</strong> from the portal.
+</div>
+<div class="alert alert-light border">
+  Required columns are <strong>Client Name</strong> and <strong>Project Name</strong>. Optional invoice columns are <strong>Invoice Number</strong>, <strong>Invoice Date</strong>, <strong>Invoice Due Date</strong>, <strong>Subtotal</strong>, <strong>Tax</strong>, <strong>Total</strong>, and <strong>Invoice Status</strong>. Invalid rows are never imported silently.
+</div>
+{% if latest_batch %}
+<div class="alert alert-warning">
+  <div class="fw-semibold">Import Batch Safety</div>
+  <p class="mb-2">
+    Latest batch: #{{ latest_batch.pk }}{% if latest_batch.file_name %} ({{ latest_batch.file_name }}){% endif %},
+    {{ latest_batch.records_created }} records created.
+    {% if latest_batch.is_finalized %}<strong>Finalized.</strong>{% else %}<strong>Not finalized yet.</strong>{% endif %}
+  </p>
+  {% if not latest_batch.is_finalized %}
+  <form method="post" action="{% url 'portal_tracker_import_finalize' latest_batch.pk %}" class="row g-2 align-items-end mb-2">
+    {% csrf_token %}
+    <div class="col-md-4">
+      <label class="form-label small" for="finalize-confirm">Type FINALIZE after review</label>
+      <input class="form-control" id="finalize-confirm" name="confirm" autocomplete="off">
+    </div>
+    <div class="col-md-auto">
+      <button class="btn btn-outline-success">Finalize Import Batch</button>
+    </div>
+  </form>
+  {% endif %}
+  <form method="post" action="{% url 'portal_tracker_import_undo' latest_batch.pk %}" class="row g-2 align-items-end">
+    {% csrf_token %}
+    <div class="col-md-4">
+      <label class="form-label small" for="undo-confirm">Type {% if latest_batch.is_finalized %}FINAL-UNDO{% else %}UNDO{% endif %} to confirm rollback</label>
+      <input class="form-control" id="undo-confirm" name="confirm" autocomplete="off">
+    </div>
+    <div class="col-md-auto">
+      <button class="btn btn-outline-danger">Undo This Import Batch</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+<div class="card table-card mb-3"><div class="card-body">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label class="form-label" for="{{ form.workbook.id_for_label }}">{{ form.workbook.label }}</label>
+    {{ form.workbook }}
+    <div class="form-text">{{ form.workbook.help_text }}</div>
+    {% for error in form.workbook.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+    <div class="form-check mt-3">
+      {{ form.first_time_migration }}
+      <label class="form-check-label" for="{{ form.first_time_migration.id_for_label }}">{{ form.first_time_migration.label }}</label>
+      <div class="form-text">{{ form.first_time_migration.help_text }}</div>
+    </div>
+    <button class="btn btn-primary mt-3" name="action" value="preview">Preview Import</button>
+  </form>
+</div></div>
+{% if preview %}
+<div class="alert {% if preview.mode == 'first-time-migration' %}alert-primary{% else %}alert-light border{% endif %}">
+  <strong>{% if preview.mode == 'mechways-legacy' %}Mechways Legacy Tracker{% elif preview.mode == 'first-time-migration' %}First Time Migration Import{% else %}Normal Import{% endif %}</strong>
+  preview found {{ preview.total_rows }} rows, {{ preview.blank_rows }} blank rows, {{ preview.clients }} clients,
+  {{ preview.projects }} projects, {{ preview.payments }} payments, and {{ preview.invoices }} invoices.
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-md"><div class="card metric-card"><div class="card-body"><div class="text-muted">Clients to create/reuse</div><div class="metric">{{ preview.clients }}</div></div></div></div>
+  <div class="col-md"><div class="card metric-card"><div class="card-body"><div class="text-muted">Projects to create/reuse</div><div class="metric">{{ preview.projects }}</div></div></div></div>
+  <div class="col-md"><div class="card metric-card"><div class="card-body"><div class="text-muted">Invoices</div><div class="metric">{{ preview.invoices }}</div></div></div></div>
+  <div class="col-md"><div class="card metric-card"><div class="card-body"><div class="text-muted">Payments</div><div class="metric">{{ preview.payments }}</div></div></div></div>
+  <div class="col-md"><div class="card metric-card"><div class="card-body"><div class="text-muted">Invalid rows</div><div class="metric">{{ preview.invalid_rows }}</div></div></div></div>
+</div>
+{% if preview.mode == 'mechways-legacy' %}
+<div class="row g-3 mb-3">
+  <div class="col-md"><div class="card metric-card"><div class="card-body"><div class="text-muted">Unknown staff-initial rows</div><div class="metric">{{ preview.legacy_unknown_initial_rows }}</div></div></div></div>
+  <div class="col-md"><div class="card metric-card"><div class="card-body"><div class="text-muted">Balance mismatch rows</div><div class="metric">{{ preview.legacy_balance_mismatch_rows }}</div></div></div></div>
+  <div class="col-md"><div class="card metric-card"><div class="card-body"><div class="text-muted">Missing client rows</div><div class="metric">{{ preview.missing_client_rows }}</div></div></div></div>
+  <div class="col-md"><div class="card metric-card"><div class="card-body"><div class="text-muted">Missing phone rows</div><div class="metric">{{ preview.missing_phone_rows }}</div></div></div></div>
+  <div class="col-md"><div class="card metric-card"><div class="card-body"><div class="text-muted">Missing project rows</div><div class="metric">{{ preview.missing_project_rows }}</div></div></div></div>
+</div>
+{% endif %}
+{% if preview.duplicate_warnings %}<div class="alert alert-secondary">Duplicate/reuse warnings found: {{ preview.duplicate_warnings }}. Review the notes below before importing.</div>{% endif %}
+{% if preview.errors %}<div class="alert alert-danger"><h2 class="h6">Fix these errors before importing</h2><ul class="mb-0">{% for error in preview.errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+{% if preview.warnings %}<div class="alert alert-warning"><h2 class="h6">Review these notes</h2><ul class="mb-0">{% for warning in preview.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>{% endif %}
+{% if preview.ready %}
+<form method="post">
+  {% csrf_token %}
+  <button class="btn btn-success" name="action" value="import">
+    {% if preview.mode == 'mechways-legacy' %}Import Mechways Legacy Tracker{% elif preview.mode == 'first-time-migration' %}Run First Time Migration Import{% else %}Import Previewed Records{% endif %}
+  </button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

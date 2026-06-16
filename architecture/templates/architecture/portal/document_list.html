@@ -1,0 +1,41 @@
+{% extends "architecture/portal/base.html" %}
+{% load portal_extras %}
+{% block title %}Documents | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title h3 mb-1">Documents</h1>
+    <p class="text-muted mb-0">Find drawings, permits, contracts, invoices, site photos, and project files.</p>
+  </div>
+  <div class="action-bar">{% if portal_permissions.manage_documents %}<a class="btn btn-primary" href="{% url 'portal_document_add' %}">Upload Document</a>{% endif %}</div>
+</div>
+<form class="card table-card filter-card mb-3">
+  <div class="card-body row g-3 align-items-end">
+    <div class="col-lg-4"><label class="form-label">Search documents</label><input class="form-control" name="q" value="{{ query }}" placeholder="File, project, client, or address"></div>
+    <div class="col-md-2"><label class="form-label">Category</label><select class="form-select" name="category"><option value="">All categories</option>{% for value, label in document_types %}<option value="{{ value }}"{% if category == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label">Uploaded by</label><select class="form-select" name="uploaded_by"><option value="">Anyone</option>{% for user in uploaders %}<option value="{{ user.pk }}"{% if uploaded_by == user.pk|stringformat:"s" %} selected{% endif %}>{{ user.get_full_name|default:user.username }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label">From</label><input class="form-control" type="date" name="date_from" value="{{ date_from }}"></div>
+    <div class="col-md-2"><label class="form-label">To</label><input class="form-control" type="date" name="date_to" value="{{ date_to }}"></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Filter</button></div>
+  </div>
+</form>
+<div class="card table-card">
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>File</th><th>Category</th><th>Related record</th><th>Uploaded</th><th>Uploaded by</th><th class="text-end">Action</th></tr></thead>
+    <tbody>
+      {% for document in documents %}
+      <tr>
+        <td><strong>{{ document|document_filename }}</strong><div class="small text-muted">{{ document.file.name|default:"No file path" }}</div></td>
+        <td><span class="badge text-bg-light">{{ document.get_document_type_display|default:"Document" }}</span></td>
+        <td>{{ document.content_object }}</td>
+        <td>{{ document.uploaded_at|date:"M j, Y" }}</td>
+        <td>{{ document.uploaded_by|default:"-" }}</td>
+        <td class="text-end">{% if document.file %}<a class="btn btn-sm btn-outline-primary" href="{{ document.file.url }}">View / Download</a>{% else %}<span class="text-muted">No file</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6"><div class="empty-state">No documents found. Upload a project file or adjust the filters.</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

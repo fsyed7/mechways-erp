@@ -53,6 +53,7 @@
                 </a>
             {% endblock %}
             {% block userlinks %}
+                <a href="{% url 'portal_dashboard' %}">{% translate 'Staff portal' %}</a> /
                 {% if site_url %}
                     <a href="{{ site_url }}">{% translate 'View site' %}</a> /
                 {% endif %}

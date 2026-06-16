@@ -205,6 +205,32 @@ class TheFile(models.Model):
         default=False,
         verbose_name=_("Attach to the deal"),
     )
+    DOCUMENT_TYPE_CHOICES = [
+        ('drawing', _('Drawing')),
+        ('permit', _('Permit')),
+        ('contract', _('Contract')),
+        ('invoice', _('Invoice')),
+        ('site-photo', _('Site photo')),
+        ('other', _('Other')),
+    ]
+    document_type = models.CharField(
+        max_length=16,
+        blank=True,
+        choices=DOCUMENT_TYPE_CHOICES,
+        verbose_name=_('Document type'),
+    )
+    uploaded_at = models.DateTimeField(
+        default=timezone.now,
+        verbose_name=_('Uploaded date'),
+    )
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name='uploaded_documents',
+        verbose_name=_('Uploaded by'),
+    )
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
     object_id = models.PositiveIntegerField()
     content_object = GenericForeignKey("content_type", "object_id")

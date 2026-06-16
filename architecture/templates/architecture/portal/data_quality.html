@@ -1,0 +1,62 @@
+{% extends "architecture/portal/base.html" %}
+{% load portal_extras %}
+{% block title %}Data Quality | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title h3 mb-1">Data Quality</h1>
+    <p class="text-muted mb-0">Review records that may need cleanup before real company testing or production.</p>
+  </div>
+  <div class="action-bar"><a class="btn btn-outline-secondary" href="{% url 'portal_reports' %}">Back to Reports</a></div>
+</div>
+<div class="alert {% if ready_for_production %}alert-success{% else %}alert-warning{% endif %}">
+  <div class="fw-semibold">Ready for production checklist</div>
+  <div>Total issues found: <strong>{{ issue_count }}</strong>. Blocking issues: <strong>{{ blocking_issues }}</strong>.</div>
+  {% if ready_for_production %}
+    <div>Core migration checks look ready. Staff should still review sample records, balances, invoices, and reports before sign-off.</div>
+  {% else %}
+    <div>Review blocking issues before using the system as the source of truth for real Mechways work.</div>
+  {% endif %}
+</div>
+<div class="row g-2 mb-3">
+  <div class="col-md-3"><div class="card h-100"><div class="card-body small"><strong>Clients</strong><br>Phone, email, and duplicate names reviewed.</div></div></div>
+  <div class="col-md-3"><div class="card h-100"><div class="card-body small"><strong>Projects</strong><br>Client, city, staff, service type, fee, and deadline reviewed.</div></div></div>
+  <div class="col-md-3"><div class="card h-100"><div class="card-body small"><strong>Finance</strong><br>Invoices, payments, balances, and overpayments reviewed.</div></div></div>
+  <div class="col-md-3"><div class="card h-100"><div class="card-body small"><strong>Documents</strong><br>Files are linked to clients or projects.</div></div></div>
+</div>
+<div class="row g-3">
+  {% for section in sections %}
+  <div class="col-lg-6">
+    <div class="card table-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">{{ section.title }}</h2>
+        <span class="badge {% if section.items %}text-bg-warning{% else %}text-bg-success{% endif %}">{{ section.items|length }}</span>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small">{{ section.description }}</p>
+        <ul class="list-group list-group-flush">
+          {% for item in section.items %}
+          <li class="list-group-item px-0">
+            {% if item.portal_workflow_status %}
+              <a class="record-link" href="{% url 'portal_project_detail' item.pk %}">{{ item.name }}</a>
+              <div class="small text-muted">{{ item.company|default:"No client" }} | Balance {{ item.remaining_balance|money }}</div>
+            {% elif item.invoice_number %}
+              <a class="record-link" href="{% url 'portal_invoice_detail' item.pk %}">{{ item.invoice_number }}</a>
+              <div class="small text-muted">{{ item.client.full_name }} | {{ item.balance|money }} due</div>
+            {% elif item.deal_id %}
+              {{ item.payment_date }} | {{ item.amount|money }}
+              <div class="small text-muted">{{ item.deal.name }} | {{ item.payment_reference|default:"No reference" }}</div>
+            {% else %}
+              {{ item }}
+            {% endif %}
+          </li>
+          {% empty %}
+          <li class="list-group-item px-0 text-muted">No issues found.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

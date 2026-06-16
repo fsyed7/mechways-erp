@@ -18,7 +18,7 @@ CONTACT_COLUMNS = [
 # to the Excel file when exporting companies.
 COMPANY_COLUMNS = [
     'full_name', 'website', 'phone', 'city_name', 'address',
-    'email', 'description', 'lead_source', 'was_in_touch',
+    'email', 'description', 'notes', 'lead_source', 'was_in_touch',
     'country',  'owner', 'type', 'industry', 'department',
     'disqualified', 'massmail'
 ]
@@ -38,6 +38,8 @@ LEAD_COLUMNS = [
 # List of fields, the value of which will be saved
 # to the Excel file when exporting deals.
 DEAL_COLUMNS = [
+    'name', 'company', 'service_category', 'project_type', 'project_address', 'design_stage',
+    'permit_status', 'start_date', 'deadline', 'amount', 'current_status',
     'request', 'contact', 'contact__email', 'contact__phone',
     'company', 'lead', 'lead__email', 'lead__phone',
     'ticket', 'creation_date'

@@ -9,9 +9,14 @@ from django.conf.urls.i18n import i18n_patterns
 from common.views.favicon import FaviconRedirect
 from crm.views.contact_form import contact_form
 from massmail.views.get_oauth2_tokens import get_refresh_token
+from architecture.views import home_redirect
+from webcrm.views import health_check
 
 
 urlpatterns = [
+    path('', home_redirect, name='home'),
+    path('health/', health_check, name='health'),
+    path('portal/', include('architecture.urls')),
     path('favicon.ico', FaviconRedirect.as_view()),
     path('voip/', include('voip.urls')),
     path(

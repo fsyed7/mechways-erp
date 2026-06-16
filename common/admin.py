@@ -100,7 +100,7 @@ class TheFileWidget(forms.ClearableFileInput):
 class InlineFileForm(ModelForm):
     class Meta:
         model = TheFile
-        fields = ('file',)
+        fields = ('file', 'document_type')
         widgets = {'file': TheFileWidget}
         labels = {'file': ''}
 
@@ -108,7 +108,7 @@ class InlineFileForm(ModelForm):
 class TheFileForm(ModelForm):
     class Meta:
         model = TheFile
-        fields = ('content_type', 'object_id', 'file', 'file_name')
+        fields = ('content_type', 'object_id', 'file', 'document_type', 'file_name')
 
     file_name = forms.CharField(
         required=False,
@@ -128,9 +128,9 @@ class TheFileForm(ModelForm):
 class TheFileAdmin(admin.ModelAdmin):
     form = TheFileForm
     list_display = ('id', 'content_type', 'object_id',
-                    'to_object', 'file_name')
+                    'to_object', 'file_name', 'document_type', 'uploaded_at', 'uploaded_by')
     search_fields = ('id', 'object_id', 'file')
-    list_filter = ('content_type',)
+    list_filter = ('content_type', 'document_type', 'uploaded_at')
     read_only = ('file_url', 'to_object')
 
     def get_search_results(self, request, queryset, search_term):
@@ -162,7 +162,7 @@ class FileInline(GenericStackedInline):
     icon = SAFE_ATTACH_FILE_ICON
     name_plural = model._meta.verbose_name_plural
     verbose_name_plural = mark_safe(f'{icon} {name_plural}')
-    fields = ('file',)
+    fields = ('file', 'document_type')
     extra = 0
 
     # -- GenericStackedInline methods -- #
@@ -222,7 +222,7 @@ class UserProfileAdmin(userprofileadmin.UserProfileAdmin):
     # -- ModelAdmin methods -- #
 
     def get_list_display(self, request):
-        list_display = super().get_list_display(request)
+        list_display = list(super().get_list_display(request))
         list_display.extend(('staff', 'superuser'))
         return list_display
 

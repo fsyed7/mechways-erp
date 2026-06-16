@@ -1,0 +1,27 @@
+{% extends "architecture/portal/base.html" %}
+{% load portal_extras %}
+{% block title %}Payment Reconciliation | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title h3 mb-1">Payment Reconciliation</h1>
+    <p class="text-muted mb-0">Preview bank or e-transfer CSV records and manually match them later. Nothing is applied automatically.</p>
+  </div>
+  <div class="action-bar"><a class="btn btn-outline-secondary" href="{% url 'portal_invoice_list' %}">Back to Invoices</a></div>
+</div>
+<div class="alert alert-info">CSV columns required: date, amount, payer/reference, notes, method. Preview is safe and read-only.</div>
+<div class="card table-card mb-3"><div class="card-body">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">Preview CSV</button>
+  </form>
+</div></div>
+{% for error in errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+{% if preview_rows %}
+<div class="card table-card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Row</th><th>Date</th><th>Amount</th><th>Reference</th><th>Method</th><th>Possible invoice matches</th><th>Notes</th></tr></thead>
+  <tbody>{% for row in preview_rows %}<tr><td>{{ row.row_number }}</td><td>{{ row.date }}</td><td>{{ row.amount|money }}</td><td>{{ row.reference }}</td><td>{{ row.method }}</td><td>{% for invoice in row.candidate_invoices %}<a class="btn btn-sm btn-outline-primary mb-1" href="{% url 'portal_payment_add' %}?invoice={{ invoice.pk }}">{{ invoice.invoice_number }} | {{ invoice.balance|money }} due</a> {% empty %}<span class="text-muted">No obvious match. Staff must choose manually.</span>{% endfor %}</td><td>{{ row.notes|default:"-" }}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endif %}
+{% endblock %}

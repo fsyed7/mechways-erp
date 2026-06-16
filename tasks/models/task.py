@@ -12,8 +12,8 @@ from tasks.models.taskbase import TaskBase
 
 class Task(TaskBase):
     class Meta:
-        verbose_name = _("Task")
-        verbose_name_plural = _("Tasks")
+        verbose_name = _("Project task / follow-up")
+        verbose_name_plural = _("Project tasks / follow-ups")
 
     task = models.ForeignKey(
         "self",

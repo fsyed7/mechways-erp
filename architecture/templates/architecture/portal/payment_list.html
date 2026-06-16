@@ -1,0 +1,41 @@
+{% extends "architecture/portal/base.html" %}
+{% load portal_extras %}
+{% block title %}Payments | Mechways{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title h3 mb-1">Payments</h1>
+    <p class="text-muted mb-0">Record and review project transaction history.</p>
+  </div>
+  <div class="action-bar">{% if portal_permissions.manage_payments %}<a class="btn btn-outline-secondary" href="{% url 'portal_payment_reconciliation' %}">Reconcile CSV</a><a class="btn btn-primary" href="{% url 'portal_payment_add' %}">Add Payment</a>{% endif %}</div>
+</div>
+<form class="card table-card filter-card mb-3">
+  <div class="card-body row g-3 align-items-end">
+    <div class="col-lg-5"><label class="form-label">Search payments</label><input class="form-control" name="q" value="{{ query }}" placeholder="Project, client, or payment notes"></div>
+    <div class="col-lg-5"><label class="form-label">Project</label><select class="form-select" name="project"><option value="">All projects</option>{% for project in projects %}<option value="{{ project.pk }}"{% if selected_project == project.pk|stringformat:"s" %} selected{% endif %}>{{ project.name }} | {{ project.company|default:"No client" }} | Balance: ${{ project.remaining_balance|floatformat:2 }}</option>{% endfor %}</select></div>
+    <div class="col-lg-2"><button class="btn btn-primary w-100">Filter Payments</button></div>
+  </div>
+</form>
+<div class="card table-card">
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Date</th><th>Project</th><th>Invoice</th><th>Client</th><th>Project payment status</th><th>Method</th><th>Reference</th><th>Notes</th><th class="text-end">Amount</th></tr></thead>
+    <tbody>
+      {% for payment in payments %}
+      <tr>
+        <td>{{ payment.payment_date }}</td>
+        <td><a class="record-link" href="{% url 'portal_project_detail' payment.deal_id %}">{{ payment.deal.name }}</a></td>
+        <td>{% if payment.invoice_id %}<a href="{% url 'portal_invoice_detail' payment.invoice_id %}">{{ payment.invoice.invoice_number }}</a>{% else %}-{% endif %}</td>
+        <td>{{ payment.deal.company|default:"-" }}</td>
+        <td><span class="badge {{ payment.deal|payment_status_badge }}">{{ payment.deal|payment_status_label }}</span><div class="small text-muted">{{ payment.deal.remaining_balance|money }} remaining</div></td>
+        <td><span class="badge text-bg-light">{{ payment.get_payment_method_display|default:"Method not set" }}</span></td>
+        <td>{{ payment.payment_reference|default:"-" }}</td>
+        <td>{{ payment.notes|default:"-"|truncatechars:80 }}</td>
+        <td class="text-end"><strong>{{ payment.amount|money }}</strong></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9"><div class="empty-state">No payments found. Add a payment from a project page or use Add Payment.</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}
